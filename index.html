@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="th" data-theme="light">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#2563EB">
+  <meta name="description" content="เว็บติวนัดอธิบายโค้ด Algorithm Design (10%) พร้อม Big-O แอนิเมชันการทำงานทีละขั้น อธิบายโค้ดทีละบรรทัดสำหรับมือใหม่ และคำถามอาจารย์ครบทุกข้อ สำหรับ ICE, MOST และ FIN">
+  <title>AlgoExam Coach — คู่มือนัดอธิบายโค้ด (10%)</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+Thai:wght@300;400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Top Header (always accessible on Phone, iPad, Desktop) -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button class="icon-btn mobile-only" id="btnOpenDrawer" aria-label="เปิดเมนูโจทย์" title="เปิดเมนูโจทย์">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <button class="brand" id="btnGoHome" aria-label="กลับหน้าแรก">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 18 22 12 16 6"/><polyline points="8 6 2 12 8 18"/></svg>
+          </span>
+          <span class="brand-text">
+            <strong>AlgoExam Coach</strong>
+            <small>นัดอธิบายโค้ด 10% · Week 1–3</small>
+          </span>
+        </button>
+      </div>
+
+      <div class="topbar-center">
+        <div class="friend-switcher" role="tablist" aria-label="เลือกชื่อเพื่อน">
+          <button class="friend-pill active" data-friend="ICE" role="tab" aria-selected="true">
+            <span class="avatar avatar-ice">I</span>
+            <span>ICE</span>
+            <span class="pill-count">9</span>
+          </button>
+          <button class="friend-pill" data-friend="MOST" role="tab" aria-selected="false">
+            <span class="avatar avatar-most">M</span>
+            <span>MOST</span>
+            <span class="pill-count">9</span>
+          </button>
+          <button class="friend-pill" data-friend="FIN" role="tab" aria-selected="false">
+            <span class="avatar avatar-fin">F</span>
+            <span>FIN</span>
+            <span class="pill-count pill-empty">0</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="topbar-right">
+        <button class="chip-btn hide-xs" id="btnRandomQuiz" title="สุ่มข้อสอบเหมือนโดนอาจารย์เรียกจริง">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+          <span>สุ่มข้อสอบ</span>
+        </button>
+        <button class="chip-btn timer-trigger" id="btnToggleTimer" title="จับเวลา 15 นาทีเหมือนสอบจริง">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 2h6"/></svg>
+          <span id="timerLabel">15:00</span>
+        </button>
+        <button class="icon-btn" id="btnGlossary" aria-label="เปิดพจนานุกรม C++" title="พจนานุกรม C++ สำหรับมือใหม่">
+          <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        </button>
+        <button class="icon-btn" id="btnTheme" aria-label="สลับโหมดมืด/สว่าง" title="สลับโหมดมืด/สว่าง">
+          <svg class="icon-moon" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+          <svg class="icon-sun" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="19.78" x2="5.64" y2="18.36"/><line x1="18.36" y1="5.64" x2="19.78" y2="4.22"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Layout: Sidebar + Content -->
+    <div class="workspace">
+      <div class="drawer-backdrop" id="drawerBackdrop"></div>
+      <aside class="sidebar" id="sidebar" aria-label="รายการโจทย์">
+        <div class="sidebar-head">
+          <div>
+            <div class="sidebar-title">รายการติวของ <span id="sidebarFriendName">ICE</span></div>
+            <div class="sidebar-sub" id="sidebarFriendStatus">มีไฟล์โค้ดครบ 9 ข้อ</div>
+          </div>
+          <button class="icon-btn mobile-only" id="btnCloseDrawer" aria-label="ปิดเมนู">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+          </button>
+        </div>
+
+        <div class="progress-card">
+          <div class="progress-row">
+            <span>ความพร้อมสอบ</span>
+            <strong id="sidebarProgressText">0/9 ข้อ</strong>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="sidebarProgressBar" style="width: 0%"></div>
+          </div>
+        </div>
+
+        <button class="nav-home-btn" id="btnSidebarHome">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+          <span>หน้าแรก &amp; กติกาการสอบ</span>
+        </button>
+
+        <nav class="week-nav" id="problemNav"></nav>
+
+        <div class="sidebar-foot">
+          <button class="sidebar-util-btn" id="btnSidebarGlossary">
+            <span>📘 คำศัพท์ C++ พื้นฐาน</span>
+          </button>
+          <button class="sidebar-util-btn" id="btnSidebarCheat">
+            <span>⚡ ตารางเทียบ Big-O ทุกข้อ</span>
+          </button>
+        </div>
+      </aside>
+
+      <main class="main-content" id="mainContent" tabindex="-1">
+        <!-- Rendered dynamically by app.js -->
+      </main>
+    </div>
+
+    <!-- Mobile Bottom Navigation -->
+    <nav class="mobile-bottom-nav" aria-label="เมนูด้านล่างมือถือ">
+      <button class="bnav-btn active" data-bnav="home">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>หน้าแรก</span>
+      </button>
+      <button class="bnav-btn" data-bnav="problems">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+        <span>โจทย์</span>
+      </button>
+      <button class="bnav-btn" data-bnav="random">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        <span>สุ่มสอบ</span>
+      </button>
+      <button class="bnav-btn" data-bnav="glossary">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+        <span>คำศัพท์</span>
+      </button>
+    </nav>
+  </div>
+
+  <!-- Floating Exam Timer Popover -->
+  <div class="timer-popover" id="timerPopover" hidden>
+    <div class="timer-pop-head">
+      <strong>⏱ ซ้อมสอบปากเปล่า 15 นาที</strong>
+      <button class="icon-btn-sm" id="btnCloseTimer" aria-label="ปิด">✕</button>
+    </div>
+    <div class="timer-display" id="timerDisplay">15:00</div>
+    <p class="timer-hint">เหมือนกติกาอาจารย์: คนละ 1 ครั้ง ครั้งละ 15 นาที เลือกสุ่ม 1 ข้อ เปิดโค้ดดูได้!</p>
+    <div class="timer-actions">
+      <button class="btn btn-primary btn-sm" id="btnTimerStart">เริ่มจับเวลา</button>
+      <button class="btn btn-soft btn-sm" id="btnTimerReset">รีเซ็ต 15:00</button>
+    </div>
+  </div>
+
+  <!-- Modal for Glossary / Big-O Table / Syntax Tooltip -->
+  <div class="modal-backdrop" id="modalBackdrop" hidden>
+    <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-head">
+        <h2 id="modalTitle">พจนานุกรม C++ สำหรับมือใหม่</h2>
+        <button class="icon-btn-sm" id="btnCloseModal" aria-label="ปิดหน้าต่าง">✕</button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <!-- Scripts (zero build step — works straight on GitHub Pages!) -->
+  <script src="data/codes_raw.js"></script>
+  <script src="data/glossary.js"></script>
+  <script src="data/problems.js"></script>
+  <script src="data/submissions.js"></script>
+  <script src="visualizers.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
