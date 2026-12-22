@@ -17,7 +17,7 @@
       let ans = 0;
       steps.push({
         arr, K, map: { ...map }, i: -1, ans: 0, hitKey: null, addedKey: null, target: null,
-        msg: `โหมด ${hl('ICE (map)')}: เริ่มต้นกล่องสมุดจด ${hl('box_count')} ว่างเปล่า และ ${hl('ans = 0')} เป้าหมายคู่รวมกันได้ ${hl('K = ' + K)}`
+        msg: `โหมด ${hl(friend === 'FIN' ? 'FIN (map: seen)' : 'ICE (map)')}: เริ่มต้นกล่องสมุดจด ${hl(friend === 'FIN' ? 'seen' : 'box_count')} ว่างเปล่า และ ${hl('ans = 0')} เป้าหมายคู่รวมกันได้ ${hl('K = ' + K)}`
       });
       for (let i = 0; i < arr.length; i++) {
         const price = arr[i];
@@ -718,10 +718,10 @@
     const log = [];
     const steps = [{
       heap: [...heap], popping: [], pushed: null, total: 0, log: [],
-      msg: `ใส่ไฟล์ทั้ง ${arr.length} ไฟล์ลง ${hl('Min-Heap')} (K = ${K}) · โหมด ${hl(friend === 'MOST' ? 'MOST: รวมเศษรอบแรกสุด' : 'ICE: เติมไฟล์หลอก 0')}`
+      msg: `ใส่ไฟล์ทั้ง ${arr.length} ไฟล์ลง ${hl('Min-Heap')} (K = ${K}) · โหมด ${hl(friend === 'ICE' ? 'ICE: เติมไฟล์หลอก 0' : `${friend}: รวมเศษรอบแรกสุด`)}`
     }];
 
-    if (friend !== 'MOST') {
+    if (friend === 'ICE') {
       let added = 0;
       while ((heap.length - 1) % (K - 1) !== 0) {
         heap.unshift({ v: 0, dummy: true });
@@ -759,7 +759,7 @@
         heap.sort((a, b) => a.v - b.v);
         steps.push({
           heap: [...heap], popping: take.map(x => x.v), pushed: s, total, log: [...log],
-          msg: `rem = (${arr.length}−1) % (${K}−1) = ${rem} → ${hl('MOST รวมเศษแค่รอบแรก ' + takeN + ' ไฟล์!')} [${take.map(x => x.v).join(', ')}] → ${hl(s)} (ไม่ต้องเติม 0!)`
+          msg: `rem = (${arr.length}−1) % (${K}−1) = ${rem} → ${hl(`${friend} รวมเศษแค่รอบแรก ${takeN} ไฟล์!`)} [${take.map(x => x.v).join(', ')}] → ${hl(s)} (ไม่ต้องเติม 0!)`
         });
       }
       while (heap.length > 1) {

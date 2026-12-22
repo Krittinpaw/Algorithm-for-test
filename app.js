@@ -85,12 +85,16 @@
     return window.PROBLEMS.find(p => p.id === id) || window.PROBLEMS[0];
   }
   function getSub(friend, probId) {
-    if (friend === 'FIN') return null;
     return (window.SUBMISSIONS[friend] && window.SUBMISSIONS[friend][probId]) || null;
   }
   function getRaw(friend, probId) {
-    if (friend === 'FIN') return null;
     return (window.RAW_CODES[friend] && window.RAW_CODES[friend][probId]) || null;
+  }
+  function countSubmittedFiles(friend) {
+    return window.PROBLEMS.filter(p => Boolean(getRaw(friend, p.id) && getSub(friend, p.id))).length;
+  }
+  function hasCode(friend, probId) {
+    return Boolean(getRaw(friend, probId) && getSub(friend, probId));
   }
 
   function syncHash() {
@@ -159,7 +163,7 @@
     saveState();
     syncHash();
     renderAll();
-    showToast(friend === 'FIN' ? 'โหมด FIN (ยังไม่มีไฟล์โค้ดในโฟลเดอร์)' : `สลับเป็นโค้ดและบทเรียนของ ${friend} แล้ว`);
+    showToast(friend === 'FIN' ? `สลับเป็น ${friend} แล้ว (มีไฟล์โค้ด ${countSubmittedFiles('FIN')}/9 ข้อ: Week 1 & 3)` : `สลับเป็นโค้ดและบทเรียนของ ${friend} แล้ว`);
   }
 
   // ---------- Render Header & Sidebar ----------
@@ -179,9 +183,10 @@
   function renderSidebar() {
     const done = countDoneProblems(state.friend);
     const total = window.PROBLEMS.length;
+    const submitted = countSubmittedFiles(state.friend);
     document.getElementById('sidebarFriendName').textContent = state.friend;
     document.getElementById('sidebarFriendStatus').textContent =
-      state.friend === 'FIN' ? 'ยังไม่มีไฟล์ .cpp (โหมดทบทวนโจทย์)' : `มีไฟล์โค้ดครบ ${total} ข้อ`;
+      submitted === total ? `มีไฟล์โค้ดครบ ${total} ข้อ` : `มีไฟล์โค้ด ${submitted}/${total} ข้อ (ยังขาดบางสัปดาห์)`;
     document.getElementById('sidebarProgressText').textContent = `${done}/${total} ข้อ`;
     document.getElementById('sidebarProgressBar').style.width = `${(done / total) * 100}%`;
     document.getElementById('btnSidebarHome').classList.toggle('active', !state.probId);
@@ -258,9 +263,9 @@
       </div>
       <div class="friend-cards">
         ${[
-          { id: 'ICE', cls: 'avatar-ice', letter: 'I', files: 'มีไฟล์ครบ 9 ข้อ (.cpp)', note: 'เด่น: map, lg[] O(1), inline LCA, เติม dummy 0', done: iceDone },
+          { id: 'ICE', cls: 'avatar-ice', letter: 'I', files: 'มีไฟล์ครบ 9 ข้อ (.cpp)', note: 'เด่น: map (box_count), lg[] O(1), inline LCA, เติม dummy 0', done: iceDone },
           { id: 'MOST', cls: 'avatar-most', letter: 'M', files: 'มีไฟล์ครบ 9 ข้อ (.cpp)', note: 'เด่น: Sort+BS, struct+cmp, แยกฟังก์ชัน lca(), รวมเศษ rem+1', done: mostDone },
-          { id: 'FIN', cls: 'avatar-fin', letter: 'F', files: 'ยังไม่มีไฟล์โค้ดในโฟลเดอร์', note: 'ดูโจทย์ Big-O แอนิเมชัน และคำถามอาจารย์กลางได้ครบ + อัปโหลดโค้ดดูเองได้', done: finDone }
+          { id: 'FIN', cls: 'avatar-fin', letter: 'F', files: `มีไฟล์ ${countSubmittedFiles('FIN')}/9 ข้อ (W1 & W3)`, note: 'เด่น: 01A map (seen/need) · W1 & W3 ครบ · ยังขาดไฟล์ W2 (ดูแนวคิดกลางได้)', done: finDone }
         ].map(f => `
           <button class="friend-card ${state.friend === f.id ? 'active' : ''}" data-pick-friend="${f.id}">
             <div class="friend-card-top">
@@ -282,8 +287,8 @@
       <div class="notice-banner">
         <span class="notice-banner-icon">📁</span>
         <div>
-          <strong>โฟลเดอร์ FIN/WEEK1, WEEK2, WEEK3 ยังไม่มีไฟล์โค้ด (.cpp)</strong>
-          ตอนนี้ FIN สามารถใช้เว็บนี้ทบทวนโจทย์ทั้ง 9 ข้อ ดู Big-O เล่นแอนิเมชัน และซ้อมตอบคำถามอาจารย์ทั้ง 4 ข้อได้เลย (จะอิงแนวคิดกลางและเทียบโค้ดเพื่อนให้เห็นภาพ) ถ้าอยากให้ขึ้นโค้ดของ FIN แบบเต็มรูปแบบ ให้นำไฟล์ .cpp ใส่ไว้ในโฟลเดอร์ <span class="inline-code">FIN/WEEK1..3</span> แล้วอัปเดตโปรเจกต์ได้เลยครับ!
+          <strong>FIN ส่งไฟล์แล้ว 6/9 ข้อ (ครบ WEEK 1 และ WEEK 3 — ยังไม่มีไฟล์ WEEK 2)</strong>
+          ข้อ <span class="inline-code">01A–01C</span> และ <span class="inline-code">03A–03C</span> มีโค้ดจริง แอนิเมชัน และคำอธิบายทุกบรรทัดครบแล้ว! ส่วนข้อ <span class="inline-code">02A–02C</span> ยังสามารถดูโจทย์ Big-O แอนิเมชัน คำถามอาจารย์กลาง และอัปโหลด/วางไฟล์ <span class="inline-code">.cpp</span> ชั่วคราวได้ครับ (หากส่งไฟล์ W2 มาเพิ่ม สามารถวางใน <span class="inline-code">FIN/WEEK2</span> ได้เลย)
         </div>
       </div>` : ''}
 
@@ -380,12 +385,12 @@
         </div>
       </div>
 
-      ${state.friend === 'FIN' ? `
+      ${!hasCode(state.friend, p.id) ? `
       <div class="notice-banner" style="margin-top:0">
         <span class="notice-banner-icon">💡</span>
         <div>
-          <strong>โหมดทบทวนของ FIN — ยังไม่มีไฟล์โค้ดในโฟลเดอร์ FIN/WEEK${p.week}</strong>
-          คำอธิบายโจทย์ แอนิเมชัน และคำถามอาจารย์ด้านล่างใช้ได้ครบทุกข้อ! ส่วนแท็บ "แปลโค้ดทีละบรรทัด" สามารถวางหรือเลือกไฟล์ .cpp ของ FIN ชั่วคราวบนเครื่องได้ครับ
+          <strong>ยังไม่มีไฟล์โค้ดของ ${state.friend} ในโฟลเดอร์ ${state.friend}/WEEK${p.week} (${p.code})</strong>
+          คำอธิบายโจทย์ แอนิเมชัน และคำถามอาจารย์ด้านล่างใช้ได้ครบ! ส่วนแท็บ "แปลโค้ดทีละบรรทัด" สามารถวางหรือเลือกไฟล์ .cpp ชั่วคราวบนเครื่องได้ครับ
         </div>
       </div>` : ''}
 
@@ -512,7 +517,7 @@
     mount.innerHTML = `<div class="card">
       <div class="viz-toolbar">
         <div>
-          <h2 class="card-title" style="margin:0">🎬 แอนิเมชันการทำงาน (${state.friend === 'FIN' ? 'แนวคิดกลาง' : state.friend})</h2>
+          <h2 class="card-title" style="margin:0">🎬 แอนิเมชันการทำงาน (${hasCode(state.friend, p.id) ? state.friend : 'แนวคิดกลาง'})</h2>
           <small style="color:var(--muted)">กด "ถัดไป" ทีละขั้น หรือกด "เล่น" แล้วสังเกตการเปลี่ยนแปลงของตัวแปร (คีย์ลัด: ← / → / Space)</small>
         </div>
         <div class="viz-preset-bar">
@@ -583,17 +588,17 @@
   }
 
   function getLineNotes(friend, probId) {
-    if (friend === 'FIN' || !window.LINE_NOTES) return {};
+    if (!window.LINE_NOTES) return {};
     return (window.LINE_NOTES[friend] && window.LINE_NOTES[friend][probId]) || {};
   }
 
   // ---------- Code Walkthrough Tab (Line-by-Line WHY + All Lines + Block Summary) ----------
   function renderCodeTab(p, sub) {
-    if (state.friend === 'FIN') {
+    if (!hasCode(state.friend, p.id)) {
       const draft = state.finDrafts[p.id] || '';
       return `<div class="empty-fin-card">
-        <h3>📂 ยังไม่มีไฟล์โค้ดของ FIN ในโฟลเดอร์ FIN/WEEK${p.week}</h3>
-        <p style="margin:0 0 10px;font-size:14px">หาก FIN มีไฟล์ <span class="inline-code">.cpp</span> อยู่ในเครื่อง สามารถเลือกไฟล์หรือวางโค้ดลงด้านล่างเพื่อเปิดอ่านเทียบกับโจทย์และ Big-O ได้เลย (เก็บไว้ชั่วคราวในหน้านี้ ไม่ได้อัปโหลดขึ้นเซิร์ฟเวอร์!)</p>
+        <h3>📂 ยังไม่มีไฟล์โค้ดของ ${state.friend} ในโฟลเดอร์ ${state.friend}/WEEK${p.week} (${p.code})</h3>
+        <p style="margin:0 0 10px;font-size:14px">หากมีไฟล์ <span class="inline-code">.cpp</span> อยู่ในเครื่อง สามารถเลือกไฟล์หรือวางโค้ดลงด้านล่างเพื่อเปิดอ่านเทียบกับโจทย์และ Big-O ได้เลย (เก็บไว้ชั่วคราวในหน้านี้ ไม่ได้อัปโหลดขึ้นเซิร์ฟเวอร์!)</p>
         <div class="fin-upload-box">
           <input type="file" id="finFileInput" accept=".cpp,.cc,.c,.txt" style="max-width:100%">
           <button class="btn btn-outline btn-sm" id="btnFinPeekIce">ดูโค้ด ICE เทียบแทน</button>
@@ -738,7 +743,7 @@
   }
 
   function bindCodeEvents(p, sub) {
-    if (state.friend === 'FIN') {
+    if (!hasCode(state.friend, p.id)) {
       const fileIn = document.getElementById('finFileInput');
       const paste = document.getElementById('finPasteBox');
       if (fileIn) fileIn.addEventListener('change', (e) => {
@@ -1192,7 +1197,7 @@
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       if (e.key === 'Escape') { closeModal(); closeDrawer(); document.getElementById('timerPopover').hidden = true; }
-      if (state.probId && state.tab === 'code' && codeViewMode === 'line' && state.friend !== 'FIN') {
+      if (state.probId && state.tab === 'code' && codeViewMode === 'line' && hasCode(state.friend, state.probId)) {
         if (e.key === 'ArrowDown') {
           const btn = document.getElementById('btnLineNext');
           if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }

@@ -511,3 +511,40 @@ window.SUBMISSIONS = {
     }
   }
 };
+
+// ข้อมูลของ FIN (มีไฟล์ 6 ข้อ: Week 1 & Week 3 · ยังไม่มีไฟล์ Week 2)
+// 01a เป็นโค้ดเฉพาะของ FIN (map: seen/need) · 01b, 01c, 03a, 03b, 03c เนื้อหาตรงกับไฟล์ของ MOST 100%
+window.SUBMISSIONS.FIN = {
+  '01a': {
+    algoName: 'Online Frequency Map (map<long long, long long> seen)',
+    timeBigO: 'O(N log N)',
+    timeNote: 'วนลูป n รอบ แต่ละรอบค้นหา/เพิ่มใน map ใช้ O(log N)',
+    spaceBigO: 'O(N)',
+    spaceNote: 'กรณีทุกชิ้นราคาไม่ซ้ำกัน map เก็บ n คู่',
+    bigOBreakdown: [
+      { lines: '14', code: 'for (int i = 0; i < n; i++)', cost: 'N รอบ', why: 'อ่านราคาสินค้าทีละชิ้นจนครบ n ชิ้น' },
+      { lines: '19–21', code: 'seen.count(need) > 0 / seen[need]', cost: 'O(log N)', why: 'std::map เป็นต้นไม้สมดุล (Red-Black Tree) ค้นหาครั้งละ log N' },
+      { lines: '23', code: 'seen[price]++', cost: 'O(log N)', why: 'เพิ่มจำนวนราคา price ลงใน map ใช้เวลา log N' }
+    ],
+    q1Script: 'ผมเดินดูสินค้าทีละชิ้นจากซ้ายไปขวา แล้วเก็บ map ชื่อ seen ว่า "ราคาแต่ละแบบเคยเจอมากี่ชิ้นแล้ว" พอเจอชิ้นราคา price ผมหาเลขคู่ need = k - price แล้วเช็กว่าเคยเจอใน seen มากี่ชิ้นแล้วบวกเข้า ans จากนั้นค่อยเพิ่ม seen[price]++ ทีหลัง วิธีนี้ถูกต้องเพราะ (1) คู่ (i, j) ทุกคู่จะถูกนับตอนเดินถึงตัวหลัง j ทำให้ได้ i < j เสมอ (2) เช็กก่อนเพิ่ม ทำให้ไม่มีทางจับคู่กับตัวมันเอง (3) ไม่นับคู่สลับที่ซ้ำครับ',
+    q1Detail: 'ข้อสังเกตสำคัญ: ใช้ long long กับ k, ans, price และ seen เพราะคำตอบสูงสุดถึง C(200000, 2) ≈ 2×10¹⁰ เกิน int (~2.14×10⁹)',
+    q2Script: 'เวลาทำงานคือ O(N log N) ครับ มาจากลูป for บรรทัดที่ 14 ที่วน N รอบ และข้างในเรียกใช้ map (count, [], ++) บรรทัด 19–23 ซึ่งใช้ O(log N) ต่อครั้ง รวมเป็น O(N log N) และใช้แรม O(N) จาก map seen ครับ',
+    auditTips: [
+      { type: 'good', text: 'เช็ก seen.count(need) > 0 ก่อนอ่าน seen[need] ป้องกันไม่ให้ map สร้าง key ค่า 0 เปล่า ๆ (ประหยัดแรม!)' },
+      { type: 'good', text: 'ใช้ long long ครบหมดสำหรับ k, ans, price, need และ seen ปลอดภัยจาก overflow!' },
+      { type: 'good', text: 'ใช้ "\\n" แทน endl ตอนพิมพ์คำตอบ' },
+      { type: 'warn', text: '⚠️ ลืมปิด ios::sync_with_stdio(false); cin.tie(NULL); — ถ้าอาจารย์ถามว่าจะทำให้ I/O เร็วขึ้นตรงไหน ตอบข้อนี้ได้เลย!' }
+    ],
+    walkthrough: [
+      { lines: [1, 4], title: 'นำเข้าเครื่องมือ', text: 'ใช้ <iostream> รับ-ส่งข้อมูล และ <map> เก็บสมุดจดนับจำนวนราคา' },
+      { lines: [7, 12], title: 'ประกาศตัวแปรและสมุดจด seen', text: 'ใช้ int n และ long long กับ k, ans, seen เพื่อกันคำตอบ ~2×10¹⁰ ล้น int' },
+      { lines: [14, 16], title: 'เดินอ่านราคาสินค้าทีละชิ้น', text: 'ไม่ต้องเก็บอาร์เรย์ราคาทั้งหมด ใช้วิธี Online ผ่านรอบเดียวจบ' },
+      { lines: [18, 21], title: 'ตามหาคู่ราคา need = k − price', text: 'เช็ก seen.count(need) > 0 ก่อนแล้วค่อยบวก seen[need] เข้า ans (กัน map สร้าง key ค่า 0 เปล่า ๆ!)' },
+      { lines: [23, 24], title: 'จดราคา price ลง seen "ทีหลัง"', text: 'ต้องทำหลังเช็กเสมอ เพื่อกันจับคู่กับตัวมันเองและรับประกัน i < j' },
+      { lines: [26, 27], title: 'แสดงคำตอบ', text: 'พิมพ์จำนวนคู่ทั้งหมด ans แล้วคืนค่า 0' }
+    ]
+  }
+};
+['01b', '01c', '03a', '03b', '03c'].forEach(pid => {
+  window.SUBMISSIONS.FIN[pid] = { ...window.SUBMISSIONS.MOST[pid] };
+});
