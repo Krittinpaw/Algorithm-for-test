@@ -1069,7 +1069,7 @@
     const rows = window.PROBLEMS.map(p => {
       const ice = window.SUBMISSIONS.ICE[p.id];
       const most = window.SUBMISSIONS.MOST[p.id];
-      return `<tr>
+      return `<tr class="bigo-row-link" data-jump-prob="${p.id}" style="cursor:pointer" title="คลิกเพื่อเปิดข้อ ${p.code}">
         <td><strong>${p.code}</strong> ${esc(p.title)}</td>
         <td class="mono" style="color:var(--primary);font-weight:700">${esc(ice.timeBigO)}</td>
         <td class="mono" style="color:var(--violet);font-weight:700">${esc(most.timeBigO)}</td>
@@ -1088,6 +1088,12 @@
         <strong>จำง่าย ๆ: 1 วินาที ≈ 10⁸ ครั้ง</strong>
         O(1) ทันที · O(log N) ~20 · O(N) ~2×10⁵ · O(N log N) ~3.6×10⁶ · O(N²) ที่ N=2×10⁵ → 4×10¹⁰ (หมดเวลา!)
       </div>`);
+    document.querySelectorAll('[data-jump-prob]').forEach(tr => {
+      tr.addEventListener('click', () => {
+        closeModal();
+        navigate(tr.dataset.jumpProb, 'overview');
+      });
+    });
   }
 
   // ---------- Random Exam Simulator ----------
