@@ -483,20 +483,30 @@
       </div>`;
   }
 
-  // ---------- Visualizer Tab ----------
+  // ---------- Visualizer Tab (stable controls + smooth step animations on phone/iPad/PC) ----------
   function mountVisualizer(probId) {
-    if (vizState.probId !== probId || vizState.friend !== state.friend || !vizState.built) {
-      const built0 = window.VisualizerEngine.build(probId, state.friend, null);
-      vizState.probId = probId;
-      vizState.friend = state.friend;
-      vizState.preset = built0.presets[0].id;
-      vizState.built = built0;
-      vizState.stepIdx = 0;
+    try {
+      if (!window.VisualizerEngine || typeof window.VisualizerEngine.build !== 'function') {
+        throw new Error('VisualizerEngine failed to load');
+      }
+      if (vizState.probId !== probId || vizState.friend !== state.friend || !vizState.built) {
+        const built0 = window.VisualizerEngine.build(probId, state.friend, null);
+        vizState.probId = probId;
+        vizState.friend = state.friend;
+        vizState.preset = built0.presets[0].id;
+        vizState.built = built0;
+        vizState.stepIdx = 0;
+      }
+      renderVisualizer(true);
+    } catch (err) {
+      const mount = document.getElementById('vizMount');
+      if (mount) {
+        mount.innerHTML = `<div class="card"><div class="info-callout danger"><strong>⚠️ โหลดแอนิเมชันไม่สำเร็จ</strong>ลองรีเฟรชหน้าเว็บ (หรือล้างแคชเบราว์เซอร์) อีกครั้งนะครับ · รายละเอียด: ${esc(err && err.message ? err.message : err)}</div></div>`;
+      }
     }
-    renderVisualizer();
   }
 
-  function renderVisualizer() {
+  function renderVisualizer(fullBuild) {
     const mount = document.getElementById('vizMount');
     if (!mount || !vizState.built) return;
     const { presets, steps, render } = vizState.built;
@@ -504,63 +514,117 @@
     vizState.stepIdx = idx;
     const cur = steps[idx];
 
-    mount.innerHTML = `<div class="card">
-      <div class="viz-toolbar">
-        <div>
-          <h2 class="card-title" style="margin:0">🎬 แอนิเมชันการทำงาน (${hasCode(state.friend, p.id) ? state.friend : 'แนวคิดกลาง'})</h2>
-          <small style="color:var(--muted)">กด "ถัดไป" ทีละขั้น หรือกด "เล่น" แล้วสังเกตการเปลี่ยนแปลงของตัวแปร (คีย์ลัด: ← / → / Space)</small>
+    const stageEl = document.getElementById('vizStage');
+    const needShell = fullBuild || !stageEl;
+
+    if (needShell) {
+      mount.innerHTML = `<div class="card viz-card">
+        <div class="viz-toolbar">
+          <div>
+            <h2 class="card-title" style="margin:0">🎬 แอนิเมชันการทำงาน (${hasCode(state.friend, vizState.probId) ? state.friend : 'แนวคิดกลาง'})</h2>
+            <small style="color:var(--muted)">กด "เล่นอัตโนมัติ" หรือ "ถัดไป" ทีละขั้น · ลื่นทั้งมือถือ iPad และคอม</small>
+          </div>
+          <div class="viz-preset-bar">
+            ${presets.map(pr => `<button type="button" class="preset-btn ${pr.bad ? 'bad-preset' : ''} ${vizState.preset === pr.id ? 'active' : ''}" data-preset="${pr.id}">${esc(pr.label)}</button>`).join('')}
+          </div>
         </div>
-        <div class="viz-preset-bar">
-          ${presets.map(pr => `<button class="preset-btn ${pr.bad ? 'bad-preset' : ''} ${vizState.preset === pr.id ? 'active' : ''}" data-preset="${pr.id}">${esc(pr.label)}</button>`).join('')}
+
+        <div class="viz-progress-bar" aria-hidden="true"><div class="viz-progress-fill" id="vizProgFill"></div></div>
+        <div class="viz-stage" id="vizStage"></div>
+
+        <div class="viz-narration" id="vizNarration">
+          <span class="viz-step-badge" id="vizStepBadge">1 / ${steps.length}</span>
+          <div class="viz-narration-text" id="vizNarrText"></div>
         </div>
-      </div>
 
-      <div class="viz-stage">${render(cur)}</div>
-
-      <div class="viz-narration">
-        <span class="viz-step-badge">${idx + 1} / ${steps.length}</span>
-        <div class="viz-narration-text">${cur.msg}</div>
-      </div>
-
-      <div class="viz-controls">
-        <div class="viz-ctrl-group">
-          <button class="btn btn-soft btn-sm" id="vizReset" title="รีเซ็ต">⏮ รีเซ็ต</button>
-          <button class="btn btn-outline btn-sm" id="vizPrev" ${idx === 0 ? 'disabled' : ''}>◀ ก่อนหน้า</button>
-          <button class="btn btn-primary btn-sm" id="vizPlay">${vizState.timer ? '⏸ หยุด' : '▶ เล่นอัตโนมัติ'}</button>
-          <button class="btn btn-outline btn-sm" id="vizNext" ${idx >= steps.length - 1 ? 'disabled' : ''}>ถัดไป ▶</button>
+        <div class="viz-controls">
+          <div class="viz-ctrl-group viz-btn-grid">
+            <button type="button" class="btn btn-soft btn-sm" id="vizReset" title="รีเซ็ต">⏮ รีเซ็ต</button>
+            <button type="button" class="btn btn-outline btn-sm" id="vizPrev">◀ ก่อนหน้า</button>
+            <button type="button" class="btn btn-primary btn-sm" id="vizPlay">▶ เล่นอัตโนมัติ</button>
+            <button type="button" class="btn btn-outline btn-sm" id="vizNext">ถัดไป ▶</button>
+          </div>
+          <div class="viz-scrub-row">
+            <input class="viz-scrubber" type="range" id="vizScrub" min="0" max="${steps.length - 1}" value="${idx}" aria-label="เลื่อนขั้นตอนแอนิเมชัน">
+            <select class="speed-select" id="vizSpeed" aria-label="ความเร็ว">
+              <option value="2000" ${vizState.speed === 2000 ? 'selected' : ''}>0.5×</option>
+              <option value="1200" ${vizState.speed === 1200 ? 'selected' : ''}>1×</option>
+              <option value="600" ${vizState.speed === 600 ? 'selected' : ''}>2×</option>
+            </select>
+          </div>
         </div>
-        <input class="viz-scrubber" type="range" id="vizScrub" min="0" max="${steps.length - 1}" value="${idx}" aria-label="เลื่อนขั้นตอนแอนิเมชัน">
-        <select class="speed-select" id="vizSpeed" aria-label="ความเร็ว">
-          <option value="2000" ${vizState.speed === 2000 ? 'selected' : ''}>0.5×</option>
-          <option value="1200" ${vizState.speed === 1200 ? 'selected' : ''}>1×</option>
-          <option value="600" ${vizState.speed === 600 ? 'selected' : ''}>2×</option>
-        </select>
-      </div>
-    </div>`;
+      </div>`;
 
-    mount.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+      mount.querySelectorAll('[data-preset]').forEach(btn => btn.addEventListener('click', () => {
+        stopVizTimer();
+        vizState.preset = btn.dataset.preset;
+        vizState.built = window.VisualizerEngine.build(vizState.probId, state.friend, vizState.preset);
+        vizState.stepIdx = 0;
+        renderVisualizer(true);
+      }));
+      document.getElementById('vizReset').addEventListener('click', () => { stopVizTimer(); vizState.stepIdx = 0; renderVisualizer(false); });
+      document.getElementById('vizPrev').addEventListener('click', () => { stopVizTimer(); if (vizState.stepIdx > 0) vizState.stepIdx--; renderVisualizer(false); });
+      document.getElementById('vizNext').addEventListener('click', () => { stopVizTimer(); if (vizState.stepIdx < vizState.built.steps.length - 1) vizState.stepIdx++; renderVisualizer(false); });
+      document.getElementById('vizScrub').addEventListener('input', (e) => { stopVizTimer(); vizState.stepIdx = Number(e.target.value); renderVisualizer(false); });
+      document.getElementById('vizSpeed').addEventListener('change', (e) => {
+        vizState.speed = Number(e.target.value);
+        if (vizState.timer) { stopVizTimer(); startVizAuto(); }
+      });
+      document.getElementById('vizPlay').addEventListener('click', () => {
+        if (vizState.timer) { stopVizTimer(); updateVizButtons(); }
+        else {
+          if (vizState.stepIdx >= vizState.built.steps.length - 1) vizState.stepIdx = 0;
+          renderVisualizer(false);
+          startVizAuto();
+          updateVizButtons();
+        }
+      });
+    }
+
+    // Update only the changing stage & narration (keeps touch events & scrubber unbroken!)
+    const sEl = document.getElementById('vizStage');
+    const nEl = document.getElementById('vizNarration');
+    try {
+      sEl.innerHTML = render(cur);
+    } catch (err) {
+      sEl.innerHTML = `<div class="info-callout danger">เกิดข้อผิดพลาดตอนวาดขั้นตอนนี้: ${esc(err && err.message ? err.message : err)}</div>`;
       stopVizTimer();
-      vizState.preset = btn.dataset.preset;
-      vizState.built = window.VisualizerEngine.build(vizState.probId, state.friend, vizState.preset);
-      vizState.stepIdx = 0;
-      renderVisualizer();
-    }));
-    document.getElementById('vizReset').addEventListener('click', () => { stopVizTimer(); vizState.stepIdx = 0; renderVisualizer(); });
-    document.getElementById('vizPrev').addEventListener('click', () => { stopVizTimer(); if (vizState.stepIdx > 0) vizState.stepIdx--; renderVisualizer(); });
-    document.getElementById('vizNext').addEventListener('click', () => { stopVizTimer(); if (vizState.stepIdx < steps.length - 1) vizState.stepIdx++; renderVisualizer(); });
-    document.getElementById('vizScrub').addEventListener('input', (e) => { stopVizTimer(); vizState.stepIdx = Number(e.target.value); renderVisualizer(); });
-    document.getElementById('vizSpeed').addEventListener('change', (e) => {
-      vizState.speed = Number(e.target.value);
-      if (vizState.timer) { stopVizTimer(); startVizAuto(); }
-    });
-    document.getElementById('vizPlay').addEventListener('click', () => {
-      if (vizState.timer) { stopVizTimer(); renderVisualizer(); }
-      else {
-        if (vizState.stepIdx >= steps.length - 1) vizState.stepIdx = 0;
-        startVizAuto();
-        renderVisualizer();
-      }
-    });
+    }
+    sEl.classList.remove('viz-step-anim');
+    void sEl.offsetWidth; // trigger fresh CSS animation cleanly on every step!
+    sEl.classList.add('viz-step-anim');
+
+    document.getElementById('vizStepBadge').textContent = `${idx + 1} / ${steps.length}`;
+    document.getElementById('vizNarrText').innerHTML = cur.msg;
+    nEl.classList.remove('viz-narr-anim');
+    void nEl.offsetWidth;
+    nEl.classList.add('viz-narr-anim');
+
+    const pct = steps.length > 1 ? (idx / (steps.length - 1)) * 100 : 100;
+    const fill = document.getElementById('vizProgFill');
+    if (fill) fill.style.width = `${pct}%`;
+
+    const scrub = document.getElementById('vizScrub');
+    if (scrub) {
+      scrub.max = String(steps.length - 1);
+      scrub.value = String(idx);
+    }
+    updateVizButtons();
+  }
+
+  function updateVizButtons() {
+    if (!vizState.built) return;
+    const idx = vizState.stepIdx;
+    const total = vizState.built.steps.length;
+    const bPrev = document.getElementById('vizPrev');
+    const bNext = document.getElementById('vizNext');
+    const bPlay = document.getElementById('vizPlay');
+    if (bPrev) bPrev.disabled = idx <= 0;
+    if (bNext) bNext.disabled = idx >= total - 1;
+    if (bPlay) {
+      bPlay.textContent = vizState.timer ? '⏸ หยุด' : (idx >= total - 1 ? '↻ เล่นซ้ำ' : '▶ เล่นอัตโนมัติ');
+      bPlay.classList.toggle('is-playing', Boolean(vizState.timer));
+    }
   }
 
   function startVizAuto() {
@@ -569,10 +633,10 @@
       if (!vizState.built || state.tab !== 'viz') { stopVizTimer(); return; }
       if (vizState.stepIdx < vizState.built.steps.length - 1) {
         vizState.stepIdx++;
-        renderVisualizer();
+        renderVisualizer(false);
       } else {
         stopVizTimer();
-        renderVisualizer();
+        updateVizButtons();
       }
     }, vizState.speed);
   }
@@ -1200,11 +1264,11 @@
       if (state.probId && state.tab === 'viz' && vizState.built) {
         if (e.key === 'ArrowRight') {
           e.preventDefault(); stopVizTimer();
-          if (vizState.stepIdx < vizState.built.steps.length - 1) { vizState.stepIdx++; renderVisualizer(); }
+          if (vizState.stepIdx < vizState.built.steps.length - 1) { vizState.stepIdx++; renderVisualizer(false); }
         }
         if (e.key === 'ArrowLeft') {
           e.preventDefault(); stopVizTimer();
-          if (vizState.stepIdx > 0) { vizState.stepIdx--; renderVisualizer(); }
+          if (vizState.stepIdx > 0) { vizState.stepIdx--; renderVisualizer(false); }
         }
         if (e.key === ' ') {
           e.preventDefault();

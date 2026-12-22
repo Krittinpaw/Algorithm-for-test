@@ -12,12 +12,13 @@
     const steps = [];
 
     if (friend !== 'MOST') {
-      // ICE: map<long long, long long> box_count
+      // ICE / FIN: map<long long, long long>
+      const mapName = friend === 'FIN' ? 'seen' : 'box_count';
       const map = {};
       let ans = 0;
       steps.push({
         arr, K, map: { ...map }, i: -1, ans: 0, hitKey: null, addedKey: null, target: null,
-        msg: `โหมด ${hl(friend === 'FIN' ? 'FIN (map: seen)' : 'ICE (map)')}: เริ่มต้นกล่องสมุดจด ${hl(friend === 'FIN' ? 'seen' : 'box_count')} ว่างเปล่า และ ${hl('ans = 0')} เป้าหมายคู่รวมกันได้ ${hl('K = ' + K)}`
+        msg: `โหมด ${hl(friend === 'FIN' ? 'FIN (map: seen)' : 'ICE (map)')}: เริ่มต้นกล่องสมุดจด ${hl(mapName)} ว่างเปล่า และ ${hl('ans = 0')} เป้าหมายคู่รวมกันได้ ${hl('K = ' + K)}`
       });
       for (let i = 0; i < arr.length; i++) {
         const price = arr[i];
@@ -33,7 +34,7 @@
         map[price] = (map[price] || 0) + 1;
         steps.push({
           arr, K, map: { ...map }, i, ans, hitKey: null, addedKey: price, target,
-          msg: `จดราคา ${hl(price)} ลงสมุดจด "ทีหลัง" → ${hl('box_count[' + price + '] = ' + map[price])} (เพื่อกันจับคู่กับตัวมันเอง!)`
+          msg: `จดราคา ${hl(price)} ลงสมุดจด "ทีหลัง" → ${hl(mapName + '[' + price + '] = ' + map[price])} (เพื่อกันจับคู่กับตัวมันเอง!)`
         });
       }
       steps.push({
@@ -57,7 +58,7 @@
               </div>`;
             }).join('')}
           </div>
-          <div class="viz-row-label">สมุดจด box_count (ราคา : จำนวนชิ้นที่เคยเจอ)</div>
+          <div class="viz-row-label">สมุดจด ${mapName} (ราคา : จำนวนชิ้นที่เคยเจอ)</div>
           <div class="map-grid">
             ${Object.keys(s.map).length === 0 ? `<span class="mini-pill" style="color:var(--muted)">(ยังว่างเปล่า)</span>` :
               Object.entries(s.map).sort((a, b) => a[0] - b[0]).map(([k, v]) => {
@@ -190,7 +191,7 @@
             </div>`;
           }).join('')}
         </div>
-        <div class="viz-row-label">ยอดขายสะสม ${friend === 'MOST' ? 'pref' : 'total_sales'}[0..6] (ไม่ลดลงเลย → Binary Search ได้!)</div>
+        <div class="viz-row-label">ยอดขายสะสม ${friend === 'ICE' ? 'total_sales' : 'pref'}[0..6] (ไม่ลดลงเลย → Binary Search ได้!)</div>
         <div class="array-strip" style="padding-top:20px">
           ${s.pref.map((v, i) => {
             let cls = '';
@@ -374,22 +375,26 @@
   }
 
   // ---------- 02B: Sensor Signal (Streaming RMQ vs FIN vector<int>) ----------
+  // Uses standard JS Number (max product ~1.04e14 << Number.MAX_SAFE_INTEGER ~9e15)
+  // so it works identically on older iOS Safari, LINE in-app browser, and Android WebView!
   function build02B(friend) {
     const isFin = friend === 'FIN';
-    const N = 8, S = 1234567n;
+    const N = 8;
+    const S = 1234567;
+    const MOD = 2147483647;
     const queries = [[1, 8], [2, 3], [5, 5], [6, 8], [2, 7]];
-    const ans = queries.map(() => 2147483647n);
+    const ans = queries.map(() => MOD);
     const seq = [];
     let cur = S;
     const steps = [{
-      pos: 0, curVal: null, seq: [], queries, ans: ans.map(String), updated: [],
+      pos: 0, curVal: null, seq: [], queries, ans: ans.slice(), updated: [],
       msg: isFin
         ? `โหมด ${hl('FIN (vector<int> a(n+1))')}: สร้างเก็บทุกค่า a[1..N] ก่อน (~38.15 MB ที่ N=10⁷ — รอด 64 MB ได้เพราะใช้ int! ถ้าเป็น long long จะ ~76 MB MLE!)`
         : `ข้อนี้ให้แรมแค่ ${hl('64 MB')}! ไม่สร้างอาร์เรย์ a[] เลย → เตรียมแค่ช่วงคำถาม Q=${queries.length} ข้อ และตั้งค่าเริ่มต้น ${hl('2147483647')}`
     }];
 
     for (let pos = 1; pos <= N; pos++) {
-      seq.push(Number(cur));
+      seq.push(cur);
       const updated = [];
       queries.forEach(([l, r], qi) => {
         if (pos >= l && pos <= r && cur < ans[qi]) {
@@ -398,10 +403,10 @@
         }
       });
       steps.push({
-        pos, curVal: Number(cur), seq: [...seq], queries, ans: ans.map(x => Number(x)), updated,
-        msg: `ตำแหน่ง ${hl('i = ' + pos)} → ค่า ${hl(cur.toString())} ไหลผ่าน · ${updated.length ? `อัปเดตคำถามข้อ ${hl(updated.map(x => '#' + (x + 1)).join(', '))}` : 'ไม่ทำให้คำถามไหนต่ำลง'} → คำนวณตัวถัดไป (${cur} × 48271) mod 2147483647`
+        pos, curVal: cur, seq: seq.slice(), queries, ans: ans.slice(), updated,
+        msg: `ตำแหน่ง ${hl('i = ' + pos)} → ค่า ${hl(String(cur))} ไหลผ่าน · ${updated.length ? `อัปเดตคำถามข้อ ${hl(updated.map(x => '#' + (x + 1)).join(', '))}` : 'ไม่ทำให้คำถามไหนต่ำลง'} → คำนวณตัวถัดไป (${cur} × 48271) mod 2147483647`
       });
-      cur = (cur * 48271n) % 2147483647n;
+      cur = (cur * 48271) % MOD;
     }
 
     return {
@@ -522,21 +527,21 @@
         for (let i = 2; i <= 9; i++) {
           const [x1, y1] = coords[parent[i]];
           const [x2, y2] = coords[i];
-          edges.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="var(--border-strong)" stroke-width="2.5"/>`);
+          edges.push(`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" style="stroke:var(--border-strong)" stroke-width="2.5"/>`);
         }
         const nodes = [];
         for (let i = 1; i <= 9; i++) {
           const [x, y] = coords[i];
-          let fill = 'var(--surface)', stroke = 'var(--border-strong)', txt = 'var(--text)', tag = '';
-          if (i === s.lca) { fill = 'var(--green)'; stroke = 'var(--green)'; txt = '#fff'; tag = 'LCA!'; }
-          else if (i === s.u && i === s.v) { fill = 'var(--violet)'; stroke = 'var(--violet)'; txt = '#fff'; tag = 'u,v'; }
-          else if (i === s.u) { fill = 'var(--primary)'; stroke = 'var(--primary)'; txt = '#fff'; tag = 'u'; }
-          else if (i === s.v) { fill = 'var(--amber)'; stroke = 'var(--amber)'; txt = '#fff'; tag = 'v'; }
+          let fill = 'var(--surface)', stroke = 'var(--border-strong)', txt = 'var(--text)', tag = '', cls = '';
+          if (i === s.lca) { fill = 'var(--green)'; stroke = 'var(--green)'; txt = '#fff'; tag = 'LCA!'; cls = 'svg-node-pop'; }
+          else if (i === s.u && i === s.v) { fill = 'var(--violet)'; stroke = 'var(--violet)'; txt = '#fff'; tag = 'u,v'; cls = 'svg-node-pop'; }
+          else if (i === s.u) { fill = 'var(--primary)'; stroke = 'var(--primary)'; txt = '#fff'; tag = 'u'; cls = 'svg-node-pop'; }
+          else if (i === s.v) { fill = 'var(--amber)'; stroke = 'var(--amber)'; txt = '#fff'; tag = 'v'; cls = 'svg-node-pop'; }
           nodes.push(`
-            <g>
-              <circle cx="${x}" cy="${y}" r="20" fill="${fill}" stroke="${stroke}" stroke-width="3"/>
-              <text x="${x}" y="${y + 5}" text-anchor="middle" fill="${txt}" font-family="JetBrains Mono" font-size="14" font-weight="700">${i}</text>
-              ${tag ? `<text x="${x}" y="${y - 25}" text-anchor="middle" fill="${stroke}" font-family="JetBrains Mono" font-size="11" font-weight="800">${tag}</text>` : ''}
+            <g class="${cls}">
+              <circle cx="${x}" cy="${y}" r="20" style="fill:${fill};stroke:${stroke}" stroke-width="3"/>
+              <text x="${x}" y="${y + 5}" text-anchor="middle" style="fill:${txt}" font-family="JetBrains Mono, monospace" font-size="14" font-weight="700">${i}</text>
+              ${tag ? `<text x="${x}" y="${y - 25}" text-anchor="middle" style="fill:${stroke}" font-family="JetBrains Mono, monospace" font-size="11" font-weight="800">${tag}</text>` : ''}
             </g>`);
         }
         return `
@@ -577,6 +582,10 @@
 
     sorted.forEach((it, idx) => {
       const stCheck = [...states]; stCheck[idx] = 'considering';
+      steps.push({
+        sorted, states: stCheck, lastEnd, ans, cur: idx, maxT,
+        msg: `กำลังพิจารณาวง [${it.s}, ${it.f}]: เทียบเวลาเริ่ม ${hl(it.s)} กับ ${hl('last_end = ' + lastEnd)}...`
+      });
       const ok = it.s >= lastEnd;
       if (ok) {
         states[idx] = 'accepted';
@@ -716,23 +725,24 @@
     else if (preset === 'rem') { arr = [1, 2, 3, 10]; K = 3; }
     else { arr = [40, 10, 30, 20]; K = 2; }
 
-    const heap = arr.map(v => ({ v, dummy: false })).sort((a, b) => a.v - b.v);
+    let nextUid = 1;
+    const heap = arr.map(v => ({ v, dummy: false, uid: nextUid++ })).sort((a, b) => a.v - b.v);
     let total = 0;
     const log = [];
     const steps = [{
-      heap: [...heap], popping: [], pushed: null, total: 0, log: [],
+      heap: [...heap], popping: [], pushedUid: null, total: 0, log: [],
       msg: `ใส่ไฟล์ทั้ง ${arr.length} ไฟล์ลง ${hl('Min-Heap')} (K = ${K}) · โหมด ${hl(friend === 'ICE' ? 'ICE: เติมไฟล์หลอก 0' : `${friend}: รวมเศษรอบแรกสุด`)}`
     }];
 
     if (friend === 'ICE') {
       let added = 0;
       while ((heap.length - 1) % (K - 1) !== 0) {
-        heap.unshift({ v: 0, dummy: true });
+        heap.unshift({ v: 0, dummy: true, uid: nextUid++ });
         added++;
       }
       if (added > 0) {
         steps.push({
-          heap: [...heap], popping: [], pushed: null, total: 0, log: [],
+          heap: [...heap], popping: [], pushedUid: null, total: 0, log: [],
           msg: `(${arr.length} − 1) % (${K} − 1) ≠ 0 → ${hl('ICE เติมไฟล์หลอกขนาด 0')} จำนวน ${added} ไฟล์ เพื่อให้ทุกรอบดึงได้ครบ K=${K} ไฟล์พอดี!`
         });
       }
@@ -742,10 +752,11 @@
         const s = take.reduce((acc, x) => acc + x.v, 0);
         total += s;
         log.push(`${take.map(x => x.v).join(' + ')} = ${s}`);
-        heap.push({ v: s, dummy: false });
+        const pUid = nextUid++;
+        heap.push({ v: s, dummy: false, uid: pUid });
         heap.sort((a, b) => a.v - b.v);
         steps.push({
-          heap: [...heap], popping: take.map(x => x.v), pushed: s, total, log: [...log],
+          heap: [...heap], popping: take.map(x => x.v), pushedUid: pUid, total, log: [...log],
           msg: `ดึง ${K} ไฟล์เล็กสุด [${take.map(x => x.v).join(', ')}] มารวม → ได้ไฟล์ ${hl(s)} (ต้นทุนรวม = ${hl(total)}) แล้วใส่กลับเข้า Heap`
         });
       }
@@ -758,10 +769,11 @@
         const s = take.reduce((acc, x) => acc + x.v, 0);
         total += s;
         log.push(`เศษรอบแรก (${takeN} ไฟล์): ${take.map(x => x.v).join(' + ')} = ${s}`);
-        heap.push({ v: s, dummy: false });
+        const pUid = nextUid++;
+        heap.push({ v: s, dummy: false, uid: pUid });
         heap.sort((a, b) => a.v - b.v);
         steps.push({
-          heap: [...heap], popping: take.map(x => x.v), pushed: s, total, log: [...log],
+          heap: [...heap], popping: take.map(x => x.v), pushedUid: pUid, total, log: [...log],
           msg: `rem = (${arr.length}−1) % (${K}−1) = ${rem} → ${hl(`${friend} รวมเศษแค่รอบแรก ${takeN} ไฟล์!`)} [${take.map(x => x.v).join(', ')}] → ${hl(s)} (ไม่ต้องเติม 0!)`
         });
       }
@@ -771,17 +783,18 @@
         const s = take.reduce((acc, x) => acc + x.v, 0);
         total += s;
         log.push(`${take.map(x => x.v).join(' + ')} = ${s}`);
-        heap.push({ v: s, dummy: false });
+        const pUid = nextUid++;
+        heap.push({ v: s, dummy: false, uid: pUid });
         heap.sort((a, b) => a.v - b.v);
         steps.push({
-          heap: [...heap], popping: take.map(x => x.v), pushed: s, total, log: [...log],
+          heap: [...heap], popping: take.map(x => x.v), pushedUid: pUid, total, log: [...log],
           msg: `ดึง ${K} ไฟล์เล็กสุด [${take.map(x => x.v).join(', ')}] มารวม → ได้ไฟล์ ${hl(s)} (ต้นทุนรวม = ${hl(total)}) แล้วใส่กลับเข้า Heap`
         });
       }
     }
 
     steps.push({
-      heap: [...heap], popping: [], pushed: null, total, log: [...log],
+      heap: [...heap], popping: [], pushedUid: null, total, log: [...log],
       msg: `เหลือไฟล์เดียวแล้ว! ต้นทุนรวมต่ำที่สุดคือ ${hl(total)} เมกะไบต์`
     });
 
@@ -789,13 +802,13 @@
       presets: [
         { id: 's1', label: 'ตัวอย่าง 1: N=4, K=2 → 190' },
         { id: 's2', label: 'ตัวอย่าง 2: N=5, K=3 → 21' },
-        { id: 'rem', label: '⭐ มีเศษ: N=4, K=3 → 19 (เทียบ ICE vs MOST)' }
+        { id: 'rem', label: '⭐ มีเศษ: N=4, K=3 → 19 (เทียบ ICE vs MOST/FIN)' }
       ],
       steps,
       render: (s) => `
         <div class="viz-row-label">ไฟล์ใน Min-Heap ตอนนี้ (เรียงเล็ก → ใหญ่)</div>
         <div class="heap-chips">
-          ${s.heap.map(x => `<div class="heap-chip ${x.dummy ? 'dummy' : (x.v === s.pushed ? 'pushed' : '')}">${x.v}${x.dummy ? '<small style="display:block;font-size:9px">dummy</small>' : ''}</div>`).join('')}
+          ${s.heap.map(x => `<div class="heap-chip ${x.dummy ? 'dummy' : (x.uid === s.pushedUid ? 'pushed' : '')}">${x.v}${x.dummy ? '<small style="display:block;font-size:9px">dummy</small>' : ''}</div>`).join('')}
         </div>
         ${s.log.length ? `<div class="viz-row-label">ประวัติการรวมไฟล์</div>
         <div style="display:flex;flex-wrap:wrap;gap:6px">${s.log.map(l => `<span class="mini-pill">${esc(l)}</span>`).join('')}</div>` : ''}
