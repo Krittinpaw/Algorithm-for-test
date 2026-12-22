@@ -347,7 +347,7 @@
       presets: [{ id: 'q1', label: 'ถามช่วง [2, 6] → 2 (ซ้อนทับ!)' }, { id: 'q2', label: 'ถามช่วง [5, 8] → 1 (พอดีเป๊ะ)' }],
       steps,
       render: (s) => `
-        <div class="viz-row-label">ตาราง Sparse Table (${oneIdx ? '1-indexed แบบ ICE' : '0-indexed แบบ MOST'})</div>
+        <div class="viz-row-label">ตาราง Sparse Table (${friend === 'FIN' ? '1-indexed แบบ FIN · lg[] + int' : oneIdx ? '1-indexed แบบ ICE' : '0-indexed แบบ MOST'})</div>
         <div class="table-scroll">
           <table class="st-table">
             <thead>
@@ -373,8 +373,9 @@
     };
   }
 
-  // ---------- 02B: Sensor Signal (Streaming RMQ) ----------
-  function build02B() {
+  // ---------- 02B: Sensor Signal (Streaming RMQ vs FIN vector<int>) ----------
+  function build02B(friend) {
+    const isFin = friend === 'FIN';
     const N = 8, S = 1234567n;
     const queries = [[1, 8], [2, 3], [5, 5], [6, 8], [2, 7]];
     const ans = queries.map(() => 2147483647n);
@@ -382,7 +383,9 @@
     let cur = S;
     const steps = [{
       pos: 0, curVal: null, seq: [], queries, ans: ans.map(String), updated: [],
-      msg: `ข้อนี้ให้แรมแค่ ${hl('64 MB')}! ไม่สร้างอาร์เรย์ a[] เลย → เตรียมแค่ช่วงคำถาม Q=${queries.length} ข้อ และตั้งค่าเริ่มต้น ${hl('2147483647')}`
+      msg: isFin
+        ? `โหมด ${hl('FIN (vector<int> a(n+1))')}: สร้างเก็บทุกค่า a[1..N] ก่อน (~38.15 MB ที่ N=10⁷ — รอด 64 MB ได้เพราะใช้ int! ถ้าเป็น long long จะ ~76 MB MLE!)`
+        : `ข้อนี้ให้แรมแค่ ${hl('64 MB')}! ไม่สร้างอาร์เรย์ a[] เลย → เตรียมแค่ช่วงคำถาม Q=${queries.length} ข้อ และตั้งค่าเริ่มต้น ${hl('2147483647')}`
     }];
 
     for (let pos = 1; pos <= N; pos++) {
@@ -405,7 +408,7 @@
       presets: [{ id: 'sample', label: 'ตัวอย่าง PDF: N=8, S=1234567, Q=5' }],
       steps,
       render: (s) => `
-        <div class="viz-row-label">สัญญาณที่ไหลผ่านทีละตัว (ไม่ต้องเก็บในอาร์เรย์!)</div>
+        <div class="viz-row-label">${isFin ? 'อาร์เรย์ vector<int> a[1..N] ของ FIN (~38.15 MB ที่ N=10⁷ vs แรม 64 MB!)' : 'สัญญาณที่ไหลผ่านทีละตัว (ไม่ต้องเก็บในอาร์เรย์!)'}</div>
         <div class="array-strip">
           ${Array.from({ length: N }, (_, idx) => {
             const p = idx + 1;
@@ -429,9 +432,9 @@
         </div>
         <div class="mem-compare">
           <div class="mem-card">
-            <div style="font-size:12px;font-weight:700;color:var(--green)">Streaming ที่ใช้จริง (~0.001 MB)</div>
-            <div class="mem-track"><div class="mem-fill-good" style="width:1%"></div></div>
-            <small style="color:var(--muted)">เก็บแค่ l, r, ans ของไม่เกิน 10 ข้อ — ผ่าน 64 MB สบาย!</small>
+            <div style="font-size:12px;font-weight:700;color:var(--green)">${isFin ? 'FIN: vector<int> a(n+1) (~38.15 MB)' : 'Streaming ที่ใช้จริง (~0.001 MB)'}</div>
+            <div class="mem-track"><div class="mem-fill-good" style="width:${isFin ? 60 : 1}%"></div></div>
+            <small style="color:var(--muted)">${isFin ? 'ผ่าน 64 MB ได้เพราะ int ใช้ 4 ไบต์/ตัว!' : 'เก็บแค่ l, r, ans ของไม่เกิน 10 ข้อ — ผ่าน 64 MB สบาย!'}</small>
           </div>
           <div class="mem-card">
             <div style="font-size:12px;font-weight:700;color:var(--rose)">ถ้าเก็บ long long[10⁷] (~76.3 MB 💥)</div>
@@ -464,7 +467,7 @@
 
     steps.push({
       u, v, lca: null, phase: 'start',
-      msg: `เริ่มถาม ${hl(`LCA(${origU}, ${origV})`)}: ความลึก depth[${u}]=${depth[u]}, depth[${v}]=${depth[v]} (${friend === 'MOST' ? 'แยกฟังก์ชัน lca()' : 'สร้างตารางพร้อม input'})`
+      msg: `เริ่มถาม ${hl(`LCA(${origU}, ${origV})`)}: ความลึก depth[${u}]=${depth[u]}, depth[${v}]=${depth[v]} (${friend === 'FIN' ? 'FIN: lca() + up[N][18] + scanf' : friend === 'MOST' ? 'MOST: แยกฟังก์ชัน lca()' : 'ICE: สร้างตารางพร้อม input'})`
     });
     if (depth[u] < depth[v]) {
       [u, v] = [v, u];

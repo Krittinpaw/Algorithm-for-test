@@ -163,7 +163,7 @@
     saveState();
     syncHash();
     renderAll();
-    showToast(friend === 'FIN' ? `สลับเป็น ${friend} แล้ว (มีไฟล์โค้ด ${countSubmittedFiles('FIN')}/9 ข้อ: Week 1 & 3)` : `สลับเป็นโค้ดและบทเรียนของ ${friend} แล้ว`);
+    showToast(`สลับเป็นโค้ดและบทเรียนของ ${friend} แล้ว`);
   }
 
   // ---------- Render Header & Sidebar ----------
@@ -265,7 +265,7 @@
         ${[
           { id: 'ICE', cls: 'avatar-ice', letter: 'I', files: 'มีไฟล์ครบ 9 ข้อ (.cpp)', note: 'เด่น: map (box_count), lg[] O(1), inline LCA, เติม dummy 0', done: iceDone },
           { id: 'MOST', cls: 'avatar-most', letter: 'M', files: 'มีไฟล์ครบ 9 ข้อ (.cpp)', note: 'เด่น: Sort+BS, struct+cmp, แยกฟังก์ชัน lca(), รวมเศษ rem+1', done: mostDone },
-          { id: 'FIN', cls: 'avatar-fin', letter: 'F', files: `มีไฟล์ ${countSubmittedFiles('FIN')}/9 ข้อ (W1 & W3)`, note: 'เด่น: 01A map (seen/need) · W1 & W3 ครบ · ยังขาดไฟล์ W2 (ดูแนวคิดกลางได้)', done: finDone }
+          { id: 'FIN', cls: 'avatar-fin', letter: 'F', files: 'มีไฟล์ครบ 9 ข้อ (.cpp)', note: 'เด่น: 01A map (seen), 02A scanf+lg[]+int, 02B vector<int>, 02C up[N][18]', done: finDone }
         ].map(f => `
           <button class="friend-card ${state.friend === f.id ? 'active' : ''}" data-pick-friend="${f.id}">
             <div class="friend-card-top">
@@ -282,16 +282,6 @@
             <div class="progress-track"><div class="progress-fill" style="width:${(f.done / 9) * 100}%"></div></div>
           </button>`).join('')}
       </div>
-
-      ${state.friend === 'FIN' ? `
-      <div class="notice-banner">
-        <span class="notice-banner-icon">📁</span>
-        <div>
-          <strong>FIN ส่งไฟล์แล้ว 6/9 ข้อ (ครบ WEEK 1 และ WEEK 3 — ยังไม่มีไฟล์ WEEK 2)</strong>
-          ข้อ <span class="inline-code">01A–01C</span> และ <span class="inline-code">03A–03C</span> มีโค้ดจริง แอนิเมชัน และคำอธิบายทุกบรรทัดครบแล้ว! ส่วนข้อ <span class="inline-code">02A–02C</span> ยังสามารถดูโจทย์ Big-O แอนิเมชัน คำถามอาจารย์กลาง และอัปโหลด/วางไฟล์ <span class="inline-code">.cpp</span> ชั่วคราวได้ครับ (หากส่งไฟล์ W2 มาเพิ่ม สามารถวางใน <span class="inline-code">FIN/WEEK2</span> ได้เลย)
-        </div>
-      </div>` : ''}
-
       <div class="section-head">
         <div>
           <h2>โจทย์ทั้งหมดของ ${state.friend} (Week 1–3)</h2>
