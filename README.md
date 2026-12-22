@@ -21,7 +21,8 @@
 - `index.html`, `styles.css`, `app.js`, `visualizers.js` — เว็บแอปแบบ Zero-build (เปิดผ่าน GitHub Pages ได้ทันที)
 - `data/codes_raw.js` — โค้ด `.cpp` ต้นฉบับของ `ICE` และ `MOST`
 - `data/problems.js` — ข้อมูลกลางทั้ง 9 โจทย์, ตัวอย่าง, Q3/Q4 และตารางเทียบ ICE vs MOST
-- `data/submissions.js` — คำอธิบายทีละบรรทัด Big-O และสคริปต์ตอบ Q1/Q2 รายบุคคล
+- `data/submissions.js` — คำอธิบายแบบสรุปเป็นช่วง Big-O และสคริปต์ตอบ Q1/Q2 รายบุคคล
+- `data/line_notes_ice.js`, `data/line_notes_most.js` — คำอธิบาย **ทุกบรรทัด** (677 บรรทัดรวม ICE+MOST) บอกทั้ง "ทำอะไร" และ "ทำไมถึงเขียนแบบนี้"
 - `data/glossary.js` — คำศัพท์ C++ & Algorithm พื้นฐาน
 - `ICE/`, `MOST/`, `FIN/` — โฟลเดอร์งานเดิมของผู้ใช้
 

@@ -24,6 +24,8 @@
 
   let state = loadState();
   let activeWalkIdx = 0;
+  let codeViewMode = 'line'; // 'line' | 'all' | 'block'
+  let activeLineNo = null;
   let vizState = { probId: null, friend: null, preset: null, stepIdx: 0, built: null, timer: null, speed: 1200 };
   let examTimer = { seconds: 15 * 60, running: false, interval: null };
   let toastTimer = null;
@@ -139,6 +141,7 @@
     if (tab) state.tab = tab;
     else if (!probId) state.tab = 'overview';
     activeWalkIdx = 0;
+    activeLineNo = null;
     closeDrawer();
     syncHash();
     renderAll();
@@ -151,6 +154,7 @@
     stopVizTimer();
     state.friend = friend;
     activeWalkIdx = 0;
+    activeLineNo = null;
     vizState.built = null; // rebuild for friend's exact algorithm!
     saveState();
     syncHash();
@@ -578,7 +582,12 @@
     }, vizState.speed);
   }
 
-  // ---------- Code Walkthrough Tab ----------
+  function getLineNotes(friend, probId) {
+    if (friend === 'FIN' || !window.LINE_NOTES) return {};
+    return (window.LINE_NOTES[friend] && window.LINE_NOTES[friend][probId]) || {};
+  }
+
+  // ---------- Code Walkthrough Tab (Line-by-Line WHY + All Lines + Block Summary) ----------
   function renderCodeTab(p, sub) {
     if (state.friend === 'FIN') {
       const draft = state.finDrafts[p.id] || '';
@@ -598,50 +607,132 @@
     const raw = getRaw(state.friend, p.id);
     if (!raw || !sub) return `<div class="card">ไม่พบไฟล์โค้ด</div>`;
     const lines = raw.code.split('\n');
-    const hlWalk = sub.walkthrough[activeWalkIdx] || sub.walkthrough[0];
-    const [hlStart, hlEnd] = hlWalk.lines;
+    const lineNotes = getLineNotes(state.friend, p.id);
+    const notedNums = Object.keys(lineNotes).map(Number).sort((a, b) => a - b);
 
-    return `
+    if (!activeLineNo || !lineNotes[activeLineNo]) {
+      activeLineNo = notedNums[0] || 1;
+    }
+
+    const headerHtml = `
       <div class="card" style="padding:16px 18px;margin-bottom:14px">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px">
           <div>
             <strong>วิธีของ ${state.friend}: ${esc(sub.algoName)}</strong>
-            <div style="font-size:13px;color:var(--muted)">แตะการ์ดด้านขวา (หรือแตะบรรทัดโค้ด) เพื่อไฮไลต์จุดที่กำลังอธิบายได้เลย!</div>
+            <div style="font-size:13px;color:var(--muted)">มีคำอธิบายแนวคิดครบทั้ง <strong>${notedNums.length} บรรทัด</strong> — แตะบรรทัดไหนก็ได้เพื่อดูว่า "ทำอะไร" และ "ทำไมถึงเขียนแบบนี้"!</div>
           </div>
           <span class="badge badge-blue mono">${esc(sub.timeBigO)}</span>
         </div>
-      </div>
+        <div class="code-mode-bar" role="tablist" aria-label="รูปแบบการอธิบายโค้ด">
+          <button class="code-mode-btn ${codeViewMode === 'line' ? 'active' : ''}" data-cmode="line">🎯 ทีละบรรทัด (คลิกดูเหตุผล)</button>
+          <button class="code-mode-btn ${codeViewMode === 'all' ? 'active' : ''}" data-cmode="all">📜 อ่านรวดเดียวครบทุกบรรทัด (${notedNums.length})</button>
+          <button class="code-mode-btn ${codeViewMode === 'block' ? 'active' : ''}" data-cmode="block">📚 สรุปเป็นช่วง (${sub.walkthrough.length})</button>
+        </div>
+      </div>`;
 
+    const auditHtml = `
+      <div class="card" style="padding:14px 16px;margin-top:14px">
+        <strong style="font-size:14px;display:block;margin-bottom:8px">🔎 รีวิวโค้ดของ ${state.friend} (จุดเด่น &amp; ข้อควรระวัง)</strong>
+        ${sub.auditTips.map(t => `<div class="info-callout ${t.type === 'good' ? 'good' : 'warn'}" style="margin-top:6px;padding:9px 12px;font-size:13px">${esc(t.text)}</div>`).join('')}
+      </div>`;
+
+    if (codeViewMode === 'all') {
+      return headerHtml + `
+        <div class="all-lines-list">
+          ${notedNums.map(no => {
+            const info = lineNotes[no];
+            const codeTxt = lines[no - 1] || '';
+            return `<article class="all-line-card">
+              <div class="all-line-top">
+                <span class="all-line-num">L${no}</span>
+                <span>${esc(codeTxt)}</span>
+              </div>
+              <div class="all-line-body">
+                <div class="all-line-what"><strong>📌 ทำอะไร</strong>${esc(info.what)}</div>
+                <div class="all-line-why"><strong>💡 ทำไมต้องเขียนแบบนี้</strong>${esc(info.why)}</div>
+              </div>
+            </article>`;
+          }).join('')}
+        </div>` + auditHtml;
+    }
+
+    if (codeViewMode === 'block') {
+      const hlWalk = sub.walkthrough[activeWalkIdx] || sub.walkthrough[0];
+      const [hlStart, hlEnd] = hlWalk.lines;
+      return headerHtml + `
+        <div class="code-layout">
+          <div class="code-card">
+            <div class="code-card-head">
+              <span class="file-name">📄 ${esc(raw.file)}</span>
+              <button class="code-copy-btn" id="btnCopyCode">คัดลอกโค้ด</button>
+            </div>
+            <div class="code-lines" id="codeLines">
+              ${lines.map((ln, i) => {
+                const lineNo = i + 1;
+                const isHl = lineNo >= hlStart && lineNo <= hlEnd;
+                const hasWalk = sub.walkthrough.findIndex(w => lineNo >= w.lines[0] && lineNo <= w.lines[1]);
+                return `<div class="code-line ${hasWalk !== -1 ? 'annotated' : ''} ${isHl ? 'highlighted' : ''}" data-ln="${lineNo}" data-walk="${hasWalk}"><span class="ln">${lineNo}</span><span>${esc(ln) || ' '}</span></div>`;
+              }).join('')}
+            </div>
+          </div>
+          <div class="walk-list">
+            ${sub.walkthrough.map((w, i) => `
+              <div class="walk-card ${i === activeWalkIdx ? 'active' : ''}" data-walk-idx="${i}">
+                <div class="walk-head">
+                  <strong>${i + 1}. ${esc(w.title)}</strong>
+                  <span class="walk-lines">บรรทัด ${w.lines[0]}${w.lines[1] !== w.lines[0] ? '–' + w.lines[1] : ''}</span>
+                </div>
+                <p>${esc(w.text)}</p>
+              </div>`).join('')}
+            ${auditHtml}
+          </div>
+        </div>`;
+    }
+
+    // Default: 'line' mode — inspect every single non-empty line with WHAT + WHY!
+    const curPos = Math.max(0, notedNums.indexOf(activeLineNo));
+    const curInfo = lineNotes[activeLineNo] || { what: 'บรรทัดนี้เป็นบรรทัดว่าง/จัดรูปแบบ', why: 'ช่วยให้โค้ดอ่านง่ายขึ้น' };
+    const curCode = lines[activeLineNo - 1] || '';
+
+    return headerHtml + `
       <div class="code-layout">
         <div class="code-card">
           <div class="code-card-head">
-            <span class="file-name">📄 ${esc(raw.file)}</span>
+            <span class="file-name">📄 ${esc(raw.file)} · แตะบรรทัดไหนก็ได้</span>
             <button class="code-copy-btn" id="btnCopyCode">คัดลอกโค้ด</button>
           </div>
           <div class="code-lines" id="codeLines">
             ${lines.map((ln, i) => {
               const lineNo = i + 1;
-              const isHl = lineNo >= hlStart && lineNo <= hlEnd;
-              const hasWalk = sub.walkthrough.findIndex(w => lineNo >= w.lines[0] && lineNo <= w.lines[1]);
-              return `<div class="code-line ${hasWalk !== -1 ? 'annotated' : ''} ${isHl ? 'highlighted' : ''}" data-ln="${lineNo}" data-walk="${hasWalk}"><span class="ln">${lineNo}</span><span>${esc(ln) || ' '}</span></div>`;
+              const hasNote = !!lineNotes[lineNo];
+              const isHl = lineNo === activeLineNo;
+              return `<div class="code-line ${hasNote ? 'annotated has-note' : ''} ${isHl ? 'highlighted' : ''}" data-line-no="${lineNo}"><span class="ln">${lineNo}</span><span>${esc(ln) || ' '}</span></div>`;
             }).join('')}
           </div>
         </div>
 
-        <div class="walk-list">
-          ${sub.walkthrough.map((w, i) => `
-            <div class="walk-card ${i === activeWalkIdx ? 'active' : ''}" data-walk-idx="${i}">
-              <div class="walk-head">
-                <strong>${i + 1}. ${esc(w.title)}</strong>
-                <span class="walk-lines">บรรทัด ${w.lines[0]}${w.lines[1] !== w.lines[0] ? '–' + w.lines[1] : ''}</span>
-              </div>
-              <p>${esc(w.text)}</p>
-            </div>`).join('')}
-
-          <div class="card" style="padding:14px 16px;margin-top:4px">
-            <strong style="font-size:14px;display:block;margin-bottom:8px">🔎 รีวิวโค้ดของ ${state.friend} (จุดเด่น &amp; ข้อควรระวัง)</strong>
-            ${sub.auditTips.map(t => `<div class="info-callout ${t.type === 'good' ? 'good' : 'warn'}" style="margin-top:6px;padding:9px 12px;font-size:13px">${esc(t.text)}</div>`).join('')}
+        <div>
+          <div class="line-inspector">
+            <div class="line-insp-head">
+              <span class="badge badge-blue mono">บรรทัดที่ ${activeLineNo}</span>
+              <span style="font-size:12.5px;color:var(--muted)">คำอธิบาย ${curPos + 1} / ${notedNums.length} (คีย์ลัด ↑ / ↓)</span>
+            </div>
+            <div class="line-insp-code">${esc(curCode)}</div>
+            <div class="line-what-box">
+              <span class="line-box-label">📌 บรรทัดนี้ทำอะไร?</span>
+              ${esc(curInfo.what)}
+            </div>
+            <div class="line-why-box">
+              <span class="line-box-label">💡 ทำไมต้องเขียนแบบนี้? (แนวคิดเบื้องหลัง)</span>
+              ${esc(curInfo.why)}
+            </div>
+            <div class="line-insp-nav">
+              <button class="btn btn-outline btn-sm" id="btnLinePrev" ${curPos === 0 ? 'disabled' : ''}>◀ บรรทัดก่อนหน้า</button>
+              <button class="btn btn-soft btn-sm" id="btnLineAllSwitch">ดูครบทั้งหมด</button>
+              <button class="btn btn-primary btn-sm" id="btnLineNext" ${curPos >= notedNums.length - 1 ? 'disabled' : ''}>บรรทัดถัดไป ▶</button>
+            </div>
           </div>
+          ${auditHtml}
         </div>
       </div>`;
   }
@@ -666,6 +757,14 @@
       if (bMost) bMost.addEventListener('click', () => switchFriend('MOST'));
       return;
     }
+
+    document.querySelectorAll('[data-cmode]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        codeViewMode = btn.dataset.cmode;
+        renderProblem();
+      });
+    });
+
     const raw = getRaw(state.friend, p.id);
     const btnCopy = document.getElementById('btnCopyCode');
     if (btnCopy && raw) {
@@ -674,20 +773,46 @@
         catch { showToast('เบราว์เซอร์ไม่อนุญาตคัดลอกอัตโนมัติ'); }
       });
     }
-    document.querySelectorAll('[data-walk-idx]').forEach(card => {
-      card.addEventListener('click', () => {
-        activeWalkIdx = Number(card.dataset.walkIdx);
+
+    if (codeViewMode === 'block') {
+      document.querySelectorAll('[data-walk-idx]').forEach(card => {
+        card.addEventListener('click', () => {
+          activeWalkIdx = Number(card.dataset.walkIdx);
+          renderProblem();
+          const hl = document.querySelector('.code-line.highlighted');
+          if (hl) hl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+        });
+      });
+      document.querySelectorAll('.code-line.annotated').forEach(line => {
+        line.addEventListener('click', () => {
+          const w = Number(line.dataset.walk);
+          if (w >= 0) { activeWalkIdx = w; renderProblem(); }
+        });
+      });
+      return;
+    }
+
+    if (codeViewMode === 'line') {
+      const lineNotes = getLineNotes(state.friend, p.id);
+      const notedNums = Object.keys(lineNotes).map(Number).sort((a, b) => a - b);
+      const selectLine = (no) => {
+        if (!lineNotes[no]) return;
+        activeLineNo = no;
         renderProblem();
         const hl = document.querySelector('.code-line.highlighted');
         if (hl) hl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+      };
+      document.querySelectorAll('.code-line.has-note').forEach(el => {
+        el.addEventListener('click', () => selectLine(Number(el.dataset.lineNo)));
       });
-    });
-    document.querySelectorAll('.code-line.annotated').forEach(line => {
-      line.addEventListener('click', () => {
-        const w = Number(line.dataset.walk);
-        if (w >= 0) { activeWalkIdx = w; renderProblem(); }
-      });
-    });
+      const bPrev = document.getElementById('btnLinePrev');
+      const bNext = document.getElementById('btnLineNext');
+      const bAll = document.getElementById('btnLineAllSwitch');
+      const curPos = notedNums.indexOf(activeLineNo);
+      if (bPrev) bPrev.addEventListener('click', () => { if (curPos > 0) selectLine(notedNums[curPos - 1]); });
+      if (bNext) bNext.addEventListener('click', () => { if (curPos < notedNums.length - 1) selectLine(notedNums[curPos + 1]); });
+      if (bAll) bAll.addEventListener('click', () => { codeViewMode = 'all'; renderProblem(); });
+    }
   }
 
   // ---------- Big-O Tab ----------
@@ -1061,6 +1186,16 @@
     window.addEventListener('keydown', (e) => {
       if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
       if (e.key === 'Escape') { closeModal(); closeDrawer(); document.getElementById('timerPopover').hidden = true; }
+      if (state.probId && state.tab === 'code' && codeViewMode === 'line' && state.friend !== 'FIN') {
+        if (e.key === 'ArrowDown') {
+          const btn = document.getElementById('btnLineNext');
+          if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+        }
+        if (e.key === 'ArrowUp') {
+          const btn = document.getElementById('btnLinePrev');
+          if (btn && !btn.disabled) { e.preventDefault(); btn.click(); }
+        }
+      }
       if (state.probId && state.tab === 'viz' && vizState.built) {
         if (e.key === 'ArrowRight') {
           e.preventDefault(); stopVizTimer();
